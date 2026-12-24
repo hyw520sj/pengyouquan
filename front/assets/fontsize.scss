@@ -1,0 +1,72 @@
+/* ------------------------------------------------------------------
+ * 字号（由「我的 → 字体大小」滑动条控制）
+ *
+ * --mm-text-base    由 utils/fontscale.ts 写到 <html> 上，范围 14–26px
+ * --mm-comment-base 评论字号（比正文小 1px，且不小于 14px）
+ * --mm-text-muted   次要信息（时间、地点、提示）
+ *
+ * 只覆盖「需要长时间阅读」的文字：
+ *   - 朋友圈正文 .markdown-content
+ *   - 评论正文 .comment-body
+ * 界面标签（按钮、导航）保持固定尺寸，
+ * 否则字号一调，按钮先变形，反而更难用。
+ * ------------------------------------------------------------------ */
+
+:root {
+  --mm-text-base: 15px;
+  --mm-comment-base: 14px;
+  --mm-text-muted: 12px;
+}
+
+/* 正文：行高改成无单位，跟着字号一起放大，不会出现「字大了但行距没变」 */
+.markdown-content {
+  font-size: var(--mm-text-base);
+  line-height: 1.75;
+}
+
+/* 代码块别跟着无限放大，取个温和的换算值 */
+.markdown-content pre,
+.markdown-content pre code,
+.markdown-content code {
+  font-size: max(12px, calc(var(--mm-text-base) * 0.84));
+  line-height: 1.6;
+}
+
+.markdown-content pre {
+  line-height: 1.55;
+}
+
+/* 评论正文：独立变量，比正文略小但下限 14px */
+.comment-body {
+  font-size: var(--mm-comment-base);
+  line-height: 1.7;
+}
+
+/* 评论里的昵称跟着评论走，否则「名字小、内容大」看着很怪。
+   注意 Comment.vue 里昵称和正文是兄弟节点，不在 .comment-body 内部，
+   所以这里必须单独立一条，不能只写 .comment-body .comment-nick。 */
+.comment-nick,
+.comment-nick a,
+.comment-body .comment-nick,
+.comment-body .comment-nick a {
+  font-size: var(--mm-comment-base);
+}
+
+/* 发朋友圈的人的昵称：用户明确要求跟着字号一起放大 */
+.memo-author,
+.memo-author a,
+.username {
+  font-size: var(--mm-text-base);
+}
+
+/* 「谁谁谁 觉得赞」：跟着正文走，别再是固定 14px */
+.like-names,
+.like-names span {
+  font-size: var(--mm-text-base);
+  line-height: 1.5;
+}
+
+/* 时间 / 地点 / 标签这类次要信息：跟正文等比，但封顶 15px */
+.memo-meta {
+  font-size: var(--mm-text-muted);
+}

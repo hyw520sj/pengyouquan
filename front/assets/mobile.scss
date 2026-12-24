@@ -1,0 +1,214 @@
+/* ------------------------------------------------------------------
+ * 移动端专用样式（<=767px 生效，桌面端完全不受影响）
+ * 目标：读起来像原生 App，而不是把网页缩小塞进手机
+ * ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------
+ * 底部安全区（v38）
+ *
+ * edge-to-edge 之后 WebView 铺到系统导航栏底下：
+ *   · 手势条机型 —— 底部一条 ~24dp 的细条，图标贴着它还能凑合；
+ *   · 三大金刚键机型 —— 48dp 的系统栏直接压住底部 Tab 栏，
+ *     返回/桌面/任务三个键和「首页/友链/+/日历/我的」重叠。
+ *
+ * 默认值取 env()（浏览器 / iOS 有值，Android WebView 恒为 0），
+ * App 里由 utils/statusbar.ts 读原生 WindowInsets 覆盖成实测 dp 值。
+ * 所有贴底元素统一读 --mm-safe-bottom，不要再各写各的 env()。
+ * ------------------------------------------------------------------ */
+:root {
+  --mm-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (max-width: 767px) {
+  html {
+    -webkit-text-size-adjust: 100%;
+    height: 100%;
+  }
+
+  body {
+    /* 防止整页橡皮筋滚动时露出背景 */
+    overscroll-behavior-y: contain;
+    /* 关闭 iOS 点击高亮 */
+    -webkit-tap-highlight-color: transparent;
+    min-height: 100%;
+  }
+
+  /* ---------- 锁死横向：整页只能上下滑 ---------- */
+  /* 手机上任何一处宽过屏幕的元素（长代码块、宽表格、第三方 iframe）
+     都会把整个文档撑宽，页面就变成一条竖着的小条，还能左右拖。
+     这里从根上锁住宽度，同时给会溢出的元素各自兜底。
+
+     ⚠️ 一定要用 `clip` 而不是 `hidden`：
+     `overflow-x: hidden` 会把元素变成滚动容器（另一轴被强制成 auto）。
+     加在 html / body / .app-shell 上，页面滚动就从「window 滚动」
+     变成了「容器内滚动」，而 .app-shell 是 h-full（高度＝一屏），
+     于是整页滚不动 —— 表现就是只有底部 fixed 的 tab bar 区域能滑。
+     `overflow-x: clip` 只做裁剪，不建立滚动容器，竖向滚动链保持原样。
+     老 WebView 不支持 clip 时整体跳过：本来就没有真实横向溢出，
+     不加任何锁也不会左右滑（CDP 实测 v14 的 scrollWidth 就等于视口宽度）。 */
+  @supports (overflow: clip) {
+    html,
+    body,
+    .app-shell {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: clip;
+    }
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* 生成内容里的宽元素兜底 */
+  .markdown-content pre,
+  .markdown-content table {
+    max-width: 100%;
+  }
+
+  .markdown-content iframe,
+  .markdown-content video {
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* ---------- 正文排版 ---------- */
+  .markdown-content {
+    /* 具体数值由 utils/fontscale.ts 写进 --mm-text-base（默认 15px） */
+    font-size: var(--mm-text-base, 15px);
+    line-height: 1.75;
+    word-break: break-word;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  .markdown-content p {
+    margin: 0.45em 0;
+  }
+
+  .markdown-content img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 10px;
+  }
+
+  .markdown-content pre {
+    font-size: max(12px, calc(var(--mm-text-base, 15px) * 0.84));
+    line-height: 1.55;
+    border-radius: 10px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .markdown-content code {
+    font-size: max(12px, calc(var(--mm-text-base, 15px) * 0.84));
+    word-break: break-all;
+  }
+
+  .markdown-content blockquote {
+    font-size: 14px;
+    margin: 0.6em 0;
+    padding-left: 0.8em;
+  }
+
+  .markdown-content a {
+    word-break: break-all;
+  }
+
+  .markdown-content table {
+    display: block;
+    overflow-x: auto;
+    font-size: 13px;
+  }
+
+  .markdown-content h1,
+  .markdown-content h2,
+  .markdown-content h3 {
+    font-size: 1.1em;
+    margin: 0.7em 0 0.4em;
+  }
+
+  /* ---------- 触摸反馈 ---------- */
+  a,
+  button,
+  [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 输入框统一 16px：低于 16px 时 iOS 聚焦会自动放大页面 */
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+
+  /* ---------- 表单控件更宽裕 ---------- */
+  .form-group input,
+  .form-group textarea {
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+  }
+
+  /* ---------- 图片查看层不被 Tab 栏遮挡 ---------- */
+  .fancybox__container {
+    z-index: 9999 !important;
+  }
+
+  /*
+   * 沉浸式状态栏下，Fancybox 顶部工具栏会被时钟/电量压住（edge-to-edge 之后
+   * WebView 铺到状态栏底下，而工具栏是容器的第一个 flex 子项，从 y=0 开始）。
+   * 用 padding-top 顶下去：Fancybox 的 .fancybox__toolbar 在非 compact 时是
+   * 正常流内的 flex item，compact 时是 position:absolute;top:0，两种情况下
+   * padding 都能把里面的按钮推到安全区下方，且背景仍然铺满。
+   * --mm-safe-top 由 utils/statusbar.ts 从原生读；浏览器里退回 env()。
+   */
+  .fancybox__toolbar {
+    padding-top: calc(4px + var(--mm-safe-top, env(safe-area-inset-top, 0px)));
+  }
+
+  /*
+   * 底部缩略图条同理：三大金刚键机型会被系统导航栏切掉一截。
+   * 只给横向缩略图加，竖向（宽屏）不需要。
+   */
+  .fancybox__thumbs.is-horizontal {
+    padding-bottom: var(--mm-safe-bottom, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* 横屏小高度（比如手机横过来）时压缩头部封面 */
+@media (max-width: 767px) and (max-height: 500px) {
+  .header {
+    max-height: 120px;
+    overflow: hidden;
+  }
+}
+
+/*
+ * 沉浸式状态栏下，固定顶栏要自己让出状态栏的高度。
+ *
+ * App 里 --mm-safe-top 由 utils/statusbar.ts 写入（原生给的像素值）；
+ * 浏览器里它是 0，所以这条规则在桌面上等同于没写。
+ * 用 padding-top 而不是 top，是为了让顶栏背景继续铺到状态栏底下，
+ * 滚动时那片区域才不会露出一条白边。
+ */
+.header .fixed {
+  padding-top: calc(1rem + var(--mm-safe-top, 0px));
+}
+
+/*
+ * 内容型页面（发朋友圈 / 编辑）没有固定顶栏，整页往下让出状态栏。
+ * 首页、用户空间这些带封面的页面不加 —— 封面要延伸到状态栏底下才有沉浸感。
+ */
+.mm-safe-pad {
+  padding-top: var(--mm-safe-top, 0px);
+}
+
+/*
+ * UPopover 的浮层容器（Nuxt UI 默认 z-50）和底部 Tab 栏（z-50）同层，
+ * DOM 顺序又在它前面 —— 「确定要删除吗」这类确认框会被 Tab 栏压掉一半。
+ * 只抬高 UPopover/UDropdown 这类带 .group 标记的容器，别的不动。
+ */
+.z-50.group {
+  z-index: 70;
+}

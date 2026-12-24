@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  覆盖 Capacitor 库里的 bridge_layout_main.xml（app 模块资源优先级更高）。
+  唯一的改动：把 com.getcapacitor.CapacitorWebView 换成我们自己的
+  MomentsWebView（它继承 CapacitorWebView，Bridge 的 instanceof 判断照样通过），
+  用来在 onCreateInputConnection 里包装 InputConnection，实现长按退格连续删除。
+-->
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context="com.getcapacitor.BridgeActivity"
+    >
+
+    <com.hyw.moments.MomentsWebView
+        android:id="@+id/webview"
+        android:layout_width="fill_parent"
+        android:layout_height="fill_parent" />
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

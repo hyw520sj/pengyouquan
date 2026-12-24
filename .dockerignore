@@ -1,0 +1,14 @@
+.git
+.gitignore
+.github
+**/node_modules
+**/.nuxt
+**/.output
+**/dist
+# Android 原生工程 51M，与镜像构建无关
+front/android
+backend/public
+*.zip
+*.tar
+data
+.env

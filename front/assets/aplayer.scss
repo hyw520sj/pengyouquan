@@ -1,0 +1,82 @@
+/* ------------------------------------------------------------------
+ * APlayer / MetingJS 播放卡片的宽度与溢出兜底
+ *
+ * 问题：歌名或歌手名特别长时，整张卡片会被撑出屏幕，
+ *       手机上表现为「右边被切掉一截，还多出横向滚动」。
+ *
+ * 原因有两层：
+ *   1. <meting-js> 是自定义元素，默认 display:inline，宽度由内容决定，
+ *      长文本会直接把容器撑破；
+ *   2. APlayer 内部 .aplayer-info / .aplayer-music 都是普通块级，
+ *      没有 min-width:0，flex 子项不会收缩（flex 默认 min-width:auto）。
+ *
+ * 这里不改任何 APlayer 的尺寸和配色，只补「允许收缩 + 省略号」。
+ * ------------------------------------------------------------------ */
+
+meting-js {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.aplayer {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
+  /* v36：即使外层已经 min-w-0 收窄，卡片内部（封面+按钮+时间）
+     仍可能比可用宽度宽一点。这里直接裁掉，宁可少一点留白，
+     也不要让整张卡片把朋友圈正文撑出屏幕。 */
+  overflow: hidden;
+}
+
+.aplayer .aplayer-body,
+.aplayer .aplayer-info {
+  /* flex/grid 子项的默认 min-width 是 auto，长文本会把父级撑开 */
+  min-width: 0;
+}
+
+/* 时间（00:00 / 00:00）不参与压缩，但允许在极窄时被裁 */
+.aplayer .aplayer-time {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.aplayer .aplayer-info {
+  overflow: hidden;
+}
+
+/* 顶部「歌名 - 歌手」一行 */
+.aplayer .aplayer-info .aplayer-music {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
+}
+
+.aplayer .aplayer-info .aplayer-music .aplayer-title,
+.aplayer .aplayer-info .aplayer-music .aplayer-author {
+  max-width: 100%;
+}
+
+/* 展开的播放列表：标题/歌手各自截断，时间保持可见 */
+.aplayer .aplayer-list ol li .aplayer-list-title {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.aplayer .aplayer-list ol li .aplayer-list-author {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.aplayer .aplayer-list ol li {
+  box-sizing: border-box;
+}

@@ -1,0 +1,19 @@
+name: moments
+
+# 仅使用现成镜像（自己 docker build / docker load 后使用）
+# 用法：docker compose -f docker-compose.image.yml up -d
+
+services:
+  moments:
+    image: moments-mod:latest
+    container_name: moments
+    restart: always
+    environment:
+      PORT: "3000"
+      TZ: Asia/Shanghai
+      JWT_KEY: ${JWT_KEY:?请先复制 .env.example 为 .env 并填写 JWT_KEY}
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    volumes:
+      - "${MOMENTS_DATA_DIR:-./data}:/app/data"
+      - "${MOMENTS_BACKUP_DIR:-./backup}:/app/backup"

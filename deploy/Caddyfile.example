@@ -1,0 +1,33 @@
+# Caddy 反向代理示例：把「朋友圈」通过一个 HTTPS 入口暴露出去
+#
+# 使用方法：
+#   1. 把 your-domain.com 换成自己的域名，把 8443 换成想对外使用的端口
+#   2. 把证书路径换成自己的证书（或者删掉 tls 行、让 Caddy 自动申请）
+#   3. 确保应用监听在 127.0.0.1:3000（docker-compose 的 HOST_PORT 与映射方式按需调整）
+#   4. systemctl reload caddy（或 caddy reload --config /etc/caddy/Caddyfile）
+
+# 证书由 acme.sh 等工具统一管理时启用下面的全局块；让 Caddy 自己申请证书则整块删除
+{
+	auto_https off
+	admin off
+}
+
+your-domain.com:8443 {
+	# 证书模式二选一：
+	#   A. 手动指定证书文件（通配符证书 / acme.sh 签发）
+	tls /path/to/fullchain.cer /path/to/your-domain.com.key
+	#   B. 让 Caddy 自动申请：删除上面这行 tls，并删除全局块里的 auto_https off
+
+	reverse_proxy 127.0.0.1:3000
+}
+
+# 如果同时有 IPv6 与 IPv4 两条线路，可以再挂一个子域名，例如：
+# v6.your-domain.com:8443 {
+# 	tls /path/to/fullchain.cer /path/to/your-domain.com.key
+# 	reverse_proxy 127.0.0.1:3000
+# }
+
+# 反例（不要这样写）：
+#   - 只写 `:8443 { reverse_proxy ... }`：没有域名时 Caddy 无法自动申请证书，也不利于按域名分流
+#   - `reverse_proxy http://127.0.0.1:3000/` 带尾斜杠：会把子路径改写成根路径，导致上传路径错乱
+#   - 把 0.0.0.0:3000 直接暴露公网：明文传输且绕过反向代理

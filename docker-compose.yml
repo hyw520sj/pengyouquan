@@ -1,0 +1,28 @@
+name: moments
+
+services:
+  moments:
+    build:
+      context: .
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:20.19.1-alpine}
+        GO_IMAGE: ${GO_IMAGE:-golang:1.23.3-alpine}
+        RUNTIME_IMAGE: ${RUNTIME_IMAGE:-alpine:latest}
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+        GOPROXY_URL: ${GOPROXY_URL:-https://goproxy.cn,direct}
+        ALPINE_MIRROR: ${ALPINE_MIRROR:-dl-cdn.alpinelinux.org}
+    image: moments-mod:latest
+    container_name: moments
+    restart: always
+    environment:
+      PORT: "3000"
+      TZ: Asia/Shanghai
+      JWT_KEY: ${JWT_KEY:?请先复制 .env.example 为 .env 并填写 JWT_KEY}
+    ports:
+      # 宿主机端口:容器端口（宿主机端口由 .env 的 HOST_PORT 控制）
+      - "${HOST_PORT:-3000}:3000"
+    volumes:
+      # 数据库、上传文件、预览图全部落在这个目录
+      - "${MOMENTS_DATA_DIR:-./data}:/app/data"
+      # 备份 zip 的落盘目录
+      - "${MOMENTS_BACKUP_DIR:-./backup}:/app/backup"

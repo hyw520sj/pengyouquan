@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v28：像素风绿色相机图标，底色用纯色（渐变会破坏像素风的硬边感） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#7CB342" />
+</shape>

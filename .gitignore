@@ -1,0 +1,43 @@
+# 依赖与构建产物
+node_modules/
+.pnpm-store/
+front/.output/
+front/.nuxt/
+front/.nitro/
+front/.cache/
+front/.data/
+front/dist/
+front/android/.gradle/
+front/android/build/
+front/android/app/build/
+front/android/app/src/main/assets/public/
+front/android/local.properties
+front/android/capacitor-cordova-android-plugins/
+
+# 本地配置与密钥（绝不提交）
+.env
+.env.*
+!.env.example
+front/.env
+front/.env.*
+!front/.env.example
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+keystore.properties
+
+# 运行期数据
+data/
+backup/
+upload/
+preview/
+*.sqlite
+*.db
+*.log
+
+# IDE / 系统
+.idea/
+.vscode/
+.DS_Store

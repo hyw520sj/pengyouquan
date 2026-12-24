@@ -1,0 +1,99 @@
+apply plugin: 'com.android.application'
+
+// 签名配置从 keystore.properties 读取（不写死在 build.gradle 里）
+def keystorePropsFile = rootProject.file("keystore.properties")
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystoreProps.load(new FileInputStream(keystorePropsFile))
+}
+
+android {
+    namespace "com.hyw.moments"
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.hyw.moments"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // ⚠️ 每次出包必须把 versionCode 加 1（versionName 同步改）。
+        // Android 只认 versionCode 判断"是不是新版本"：包名相同但 versionCode
+        // 不大于已安装的，覆盖安装会被系统当成重装同一版，直接提示"已安装"。
+        // 历史版本一律是 1，这里从现在开始按 vN 递增（v15 对应本版）。
+        versionCode 65
+        versionName "65.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (keystorePropsFile.exists()) {
+                storeFile rootProject.file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+            /*
+             * 显式指定签名方案。
+             *
+             * v63 实测签名块只有 v2（v1/v3 都没有）。v64 补上 v3，
+             * 实际产物块变成 v2 + v3 + deps(PKDS) + padding，与常规应用一致。
+             * 这是「a.gray.BulimiaTGen.f」那类启发式误报的成因之一，
+             * 补齐只能降低权重，不能保证病毒库不再命中。
+             *
+             * minSdk 是 30，Android 11 以下本来不装，v1（JAR）无意义，保持关闭。
+             *
+             * ⚠️ 别被 apksigner verify 的输出误导：
+             *    它会显示 "v2 scheme: false"，那是 minSdk>=28 时只拿 v3 校验的正常行为，
+             *    不代表 v2 块缺失。要看真实块列表，直接解 APK 读
+             *    "APK Sig Block 42" 里的 ID，v2=0x7109871a、v3=0xf05368c0。
+             *
+             * ⚠️ 也别在出包后再用 apksigner 手动重签：那会丢掉 AGP 写入的
+             *    依赖元数据块（0x504b4453），是退步。直接用 gradle 产物。
+             */
+            enableV1Signing false
+            enableV2Signing true
+            enableV3Signing true
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
